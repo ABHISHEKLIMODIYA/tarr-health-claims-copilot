@@ -1,0 +1,291 @@
+# ==============================================================================
+# Starr Health — Declarative, Date-Versioned Adjudication Policy Rules (M3 + M7)
+# ==============================================================================
+# Versioned by claim admission_date:
+#   - v1.0 (before 2027-01-01): Baseline policy year rules
+#   - v2.0 (on/after 2027-01-01): M7 change request
+#       1. New claim type "daycare" (waives room-rent cap & proportionate deduction)
+#       2. Non-network hospital 15% co-pay, stacked with age/plan co-pay, capped at 30%
+# ==============================================================================
+
+version: "2.0.0"
+currency: "INR"
+
+# Tolerance ratio under which a clean claim with only minor non-payable
+# deductions is decided as "approve" rather than "partial".
+approve_deduction_tolerance_ratio: 0.05
+
+# Policy-year effective date versioning (M7)
+rule_versions:
+  v1:
+    version: "1.0.0"
+    effective_from: "2000-01-01"
+    effective_to: "2026-12-31"
+    daycare_waives_room_rent: false
+    non_network_copay_enabled: false
+    non_network_copay_rate: 0.0
+    max_total_copay_rate: 1.0
+  v2:
+    version: "2.0.0"
+    effective_from: "2027-01-01"
+    effective_to: null
+    daycare_waives_room_rent: true
+    non_network_copay_enabled: true
+    non_network_copay_rate: 0.15
+    non_network_copay_clause: "6.2"
+    max_total_copay_rate: 0.30
+
+# Global non-payable items (Clause 5.1 across all three policy wordings)
+non_payable_items:
+  clause: "5.1"
+  canonical_labels:
+    - admission kit
+    - toiletries
+    - attendant charges
+    - documentation charges
+    - gloves
+    - diet charges for attendant
+    - telephone charges
+    - cosmetic charges
+  aliases:
+    - admission kit
+    - toiletries
+    - toiletry
+    - attendant charge
+    - attendant charges
+    - attendant fee
+    - documentation charge
+    - documentation charges
+    - documentation fee
+    - medical records fee
+    - gloves
+    - sterile gloves
+    - surgical gloves
+    - diet charges for attendant
+    - attendant diet
+    - diet for attendant
+    - telephone charges
+    - telephone charge
+    - phone charges
+    - cosmetic charges
+    - cosmetic charge
+    - cosmetics
+
+# Line-item category mapping for Clause 4.2 proportionate deduction
+proportionate_deduction:
+  clause: "4.2"
+  affected_categories:
+    - nursing
+    - doctor_visit
+    - surgeon
+    - anaesthetist
+    - ot
+  exempt_categories:
+    - pharmacy
+    - implants
+    - consumables
+    - diagnostics
+  category_keywords:
+    room_rent:
+      - room rent
+      - room charge
+      - bed charge
+      - icu rent
+      - icu charge
+      - ward charge
+      - suite charge
+      - cabin rent
+    nursing:
+      - nursing
+      - nurse charge
+      - nursing care
+    doctor_visit:
+      - doctor visit
+      - consultation
+      - physician fee
+      - visit charge
+      - doctor fee
+      - specialist fee
+      - intensivist
+    surgeon:
+      - surgeon
+      - surgical fee
+      - surgery fee
+      - procedure charge
+      - operation fee
+    anaesthetist:
+      - anaesthetist
+      - anesthetist
+      - anaesthesia
+      - anesthesia
+    ot:
+      - ot charge
+      - operation theatre
+      - operation theater
+      - o.t.
+    implants:
+      - implant
+      - iol
+      - lens
+      - stent
+      - prosthesis
+      - mesh
+    pharmacy:
+      - pharmacy
+      - medicine
+      - drug
+      - injection
+      - iv fluid
+    diagnostics:
+      - diagnostic
+      - lab
+      - investigation
+      - radiology
+      - x-ray
+      - xray
+      - ct scan
+      - mri
+      - blood test
+      - pathology
+      - ultrasound
+    consumables:
+      - consumable
+      - disposable
+      - syringe
+      - dressing
+      - bandage
+      - catheter
+      - cannula
+
+# Waiting periods (Section 3)
+waiting_periods:
+  initial_days: 30
+  initial_clause: "3.1"
+  accident_keywords:
+    - fracture
+    - accident
+    - trauma
+    - injury
+    - fall
+    - road traffic
+    - rta
+    - burn
+    - sprain
+    - dislocation
+    - laceration
+  specific_months: 24
+  specific_clause: "3.2"
+  specific_conditions:
+    - cataract
+    - inguinal hernia
+    - hernia
+    - knee replacement
+    - hysterectomy
+    - kidney stone
+    - kidney stones
+    - renal calculi
+    - nephrolithiasis
+
+# General exclusions (Clause 5.2)
+general_exclusions:
+  clause: "5.2"
+  keywords:
+    - cosmetic treatment
+    - rhinoplasty
+    - liposuction
+    - botox
+    - plastic surgery
+    - self-inflicted
+    - suicide
+    - treatment outside india
+    - abroad treatment
+
+# Claim types (M7)
+claim_types:
+  inpatient:
+    label: "In-patient Hospitalisation"
+    min_hours: 24
+  daycare:
+    label: "Day-Care Procedure"
+    min_hours: 0
+    clause: "1.1"
+    detection_phrases:
+      - "day care"
+      - "day-care"
+      - "daycare"
+    covered_procedures:
+      - "cataract"
+      - "dialysis"
+      - "chemotherapy"
+      - "lithotripsy"
+      - "kidney stone"
+      - "tonsillectomy"
+      - "endoscop"
+
+# Plan-specific limits and cost-sharing
+plans:
+  "Starr Smart Health":
+    uin: "STHHLIP26001V05"
+    aliases: ["smart", "smart health", "starr smart health"]
+    room_rent:
+      clause: "4.1"
+      mode: "percent_sum_insured"
+      normal_pct: 0.01
+      icu_pct: 0.02
+    sub_limits:
+      cataract:
+        clause: "4.3"
+        amount: 40000
+        per: "eye"
+        keywords: ["cataract", "phaco", "h25"]
+        apply_stage: "after_other_deductions_before_copay"
+    copay:
+      clause: "6.1"
+      rules:
+        - id: "smart_senior_age_copay"
+          description: "10% co-pay when insured is aged 61 or above at admission"
+          type: "age_gte"
+          min_age: 61
+          rate: 0.10
+
+  "Starr Family Floater":
+    uin: "STHHLIP26001V06"
+    aliases: ["family", "family floater", "starr family floater"]
+    room_rent:
+      clause: "4.1"
+      mode: "flat_per_day"
+      normal_limit: 6000
+      icu_limit: 12000
+    sub_limits:
+      cataract:
+        clause: "4.3"
+        amount: 35000
+        per: "eye"
+        keywords: ["cataract", "phaco", "h25"]
+        apply_stage: "after_other_deductions_before_copay"
+    copay:
+      clause: "6.1"
+      rules: []
+
+  "Starr Senior Care":
+    uin: "STHHLIP26001V06"
+    aliases: ["senior", "senior care", "starr senior care"]
+    room_rent:
+      clause: "4.1"
+      mode: "flat_per_day"
+      normal_limit: 5000
+      icu_limit: 10000
+    sub_limits:
+      cataract:
+        clause: "4.3"
+        amount: 30000
+        per: "eye"
+        keywords: ["cataract", "phaco", "h25"]
+        apply_stage: "after_other_deductions_before_copay"
+    copay:
+      clause: "6.1"
+      rules:
+        - id: "senior_flat_copay"
+          description: "20% mandatory co-pay on every admissible claim"
+          type: "always"
+          rate: 0.20

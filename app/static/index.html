@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starr Health — Claims Copilot Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            starr: {
+              50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe',
+              500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+              800: '#1e3a8a', 900: '#0b1528', 950: '#060c18',
+            }
+          },
+          boxShadow: {
+            soft: '0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04)',
+            glow: '0 0 0 3px rgba(37, 99, 235, 0.14)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body { height: 100%; margin: 0; -webkit-font-smoothing: antialiased; }
+    .hero-grad { background: linear-gradient(125deg, #0b1528 0%, #10244a 55%, #12316b 100%); }
+    .bbox-highlight {
+      position: absolute;
+      border: 2.5px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.22);
+      border-radius: 5px;
+      pointer-events: none;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 6px 20px rgba(245,158,11,0.45);
+      animation: pulseBox 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseBox {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.72; transform: scale(1.008); }
+    }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .scroll-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .scroll-thin::-webkit-scrollbar-track { background: transparent; }
+    .card-lift { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+    .card-lift:hover { transform: translateY(-1px); box-shadow: 0 6px 20px -4px rgba(15,23,42,0.09); }
+    .fade-in { animation: fadeIn .22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .prose-lite strong { font-weight: 600; color: #0f172a; }
+    .prose-lite code { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; background: #e2e8f0; padding: 1px 5px; border-radius: 4px; color: #0f172a; }
+    .prose-lite blockquote { border-left: 3px solid #3b82f6; padding-left: 10px; margin: 6px 0; color: #334155; background: rgba(239,246,255,0.7); padding-top: 4px; padding-bottom: 4px; border-radius: 0 6px 6px 0; }
+  </style>
+</head>
+<body class="bg-slate-100/80 text-slate-900 flex flex-col h-screen overflow-hidden">
+
+  <!-- Top Navigation -->
+  <header class="hero-grad text-white px-5 py-3 flex items-center justify-between shadow-md shrink-0 border-b border-white/10">
+    <div class="flex items-center gap-3.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center shadow-lg ring-1 ring-white/25">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-bold text-[15px] tracking-tight">Starr Health Claims Copilot</h1>
+          <span class="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            India · ap-south-1
+          </span>
+          <span class="text-[10px] bg-sky-500/20 text-sky-200 border border-sky-400/30 px-2 py-0.5 rounded-full font-semibold">Rules v2.0 · FY2027 Ready</span>
+        </div>
+        <p class="text-[11px] text-slate-300/90 mt-0.5" id="headerSubtitle">Connecting to adjudication engine...</p>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-1">
+      <button onclick="switchView('queue')" id="nav-queue" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Claims Queue</button>
+      <button onclick="switchView('metrics')" id="nav-metrics" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Metrics & SLA</button>
+      <button onclick="switchView('policies')" id="nav-policies" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Policy Rules</button>
+      <button onclick="switchView('audit')" id="nav-audit" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Audit Trail</button>
+      <button onclick="openUploadModal()" class="ml-2.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white shadow-sm flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        New Claim
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-hidden flex flex-col">
+
+    <!-- ======================= VIEW: QUEUE + WORKBENCH ======================= -->
+    <section id="view-queue" class="flex-1 flex flex-col overflow-hidden">
+      <!-- Executive KPI Strip -->
+      <div class="bg-white border-b border-slate-200/90 px-5 py-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 shrink-0 shadow-xs">
+        <div class="flex items-center gap-2.5 pr-3 border-r border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total Claims</div><div class="text-base font-extrabold text-slate-900" id="kpi-total">0</div></div>
+        </div>
+        <div class="flex items-center gap-2.5 pr-3 border-r border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">In Queue</div><div class="text-base font-extrabold text-blue-600" id="kpi-active">0</div></div>
+        </div>
+        <div class="flex items-center gap-2.5 pr-3 border-r border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Flagged / Query</div><div class="text-base font-extrabold text-indigo-600" id="kpi-query">0</div></div>
+        </div>
+        <div class="flex items-center gap-2.5 pr-3 border-r border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Copilot Time</div><div class="text-base font-extrabold text-emerald-600" id="kpi-time">0s <span class="text-[10px] font-normal text-slate-400">vs 4d</span></div></div>
+        </div>
+        <div class="flex items-center gap-2.5 pr-3 border-r border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Override Rate</div><div class="text-base font-extrabold text-slate-900" id="kpi-override">0%</div></div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33"/></svg>
+          </div>
+          <div><div class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Cost / Claim</div><div class="text-base font-extrabold text-slate-900" id="kpi-cost">₹0.00</div></div>
+        </div>
+      </div>
+
+      <!-- Two-pane Workbench -->
+      <div class="flex-1 flex overflow-hidden">
+        <!-- Left: Claim Queue -->
+        <aside class="w-[330px] bg-white border-r border-slate-200 flex flex-col shrink-0">
+          <div class="p-3 border-b border-slate-100 space-y-2 bg-slate-50/60">
+            <div class="relative">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input id="searchInput" oninput="renderQueue()" placeholder="Search ID, patient, policy, diagnosis..."
+                class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400" />
+            </div>
+            <div class="flex gap-1.5">
+              <select id="decisionFilter" onchange="renderQueue()" class="flex-1 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700">
+                <option value="">All decisions</option>
+                <option value="approve">Approve</option>
+                <option value="partial">Partial</option>
+                <option value="reject">Reject</option>
+                <option value="query">Query (Fraud)</option>
+              </select>
+              <select id="typeFilter" onchange="renderQueue()" class="text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700">
+                <option value="">All types</option>
+                <option value="inpatient">Inpatient</option>
+                <option value="daycare">Day-care</option>
+              </select>
+              <button onclick="openSampleModal()" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-semibold whitespace-nowrap transition">Samples</button>
+            </div>
+          </div>
+          <div id="queueList" class="flex-1 overflow-y-auto scroll-thin divide-y divide-slate-100">
+            <div class="p-8 text-center text-xs text-slate-400">Loading queue...</div>
+          </div>
+        </aside>
+
+        <!-- Right: Claim Detail -->
+        <div id="detailPane" class="flex-1 flex flex-col overflow-hidden">
+          <div class="flex-1 flex flex-col items-center justify-center text-center p-10">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 border border-blue-200/60 flex items-center justify-center mb-4">
+              <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Claims Review Workbench</h3>
+            <p class="text-xs text-slate-500 max-w-sm mt-1">Select a claim from the queue, click <b>Samples</b> to load any of the 60 Starr claims (<code class="font-mono text-[11px]">CLM001</code>–<code class="font-mono text-[11px]">CLM060</code>), or click <b>+ New Claim</b> to upload documents.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW: METRICS & SLA ======================= -->
+    <section id="view-metrics" class="hidden flex-1 overflow-y-auto scroll-thin p-6">
+      <div class="max-w-6xl mx-auto space-y-6 fade-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-slate-900">Turnaround, Accuracy & Cost Telemetry</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Live operational KPIs across processed claims (M5 / G1)</p>
+          </div>
+          <button onclick="refreshAll(); loadMetrics();" class="px-3.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold hover:bg-slate-50 shadow-xs">Refresh</button>
+        </div>
+
+        <!-- SLA Banner -->
+        <div class="hero-grad text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Regulator SLA Acceleration</div>
+            <div class="text-2xl font-extrabold mt-1">From 4-day manual review to seconds</div>
+            <p class="text-xs text-slate-300 mt-1 max-w-xl">Async OCR + deterministic YAML adjudication (v1.0 & v2.0) prepares every claim with line-level citations, fraud flags, and SOAP-ready payloads before an officer opens it.</p>
+          </div>
+          <div class="flex items-center gap-6 shrink-0 bg-white/10 border border-white/15 rounded-xl px-5 py-3">
+            <div class="text-center">
+              <div class="text-[10px] text-slate-300 uppercase">Manual SLA</div>
+              <div class="text-xl font-bold text-rose-300 line-through">96 hrs</div>
+            </div>
+            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+            <div class="text-center">
+              <div class="text-[10px] text-emerald-200 uppercase">Copilot Avg</div>
+              <div class="text-2xl font-extrabold text-emerald-300" id="slaCopilotSec">0.0s</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="metricsCards" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
+            <h3 class="text-sm font-bold mb-4 text-slate-800">Decision Distribution</h3>
+            <div id="metricsDecisions" class="space-y-3 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
+            <h3 class="text-sm font-bold mb-4 text-slate-800">Fraud & Quality Signals Caught</h3>
+            <div id="metricsFraud" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
+          <h3 class="text-sm font-bold mb-4 text-slate-800">Average Latency per Pipeline Step (ms)</h3>
+          <div id="metricsLatency" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW: POLICY RULES (M3 / M7) ======================= -->
+    <section id="view-policies" class="hidden flex-1 overflow-y-auto scroll-thin p-6">
+      <div class="max-w-6xl mx-auto space-y-5 fade-in">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-slate-900">Date-Versioned Policy Rules (M3 + M7)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Live configuration loaded from <code>config/policy_rules.yaml</code> & <code>config/policy_clauses.json</code>. Zero LLM math.</p>
+        </div>
+        <div id="policiesContent" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW: GLOBAL AUDIT ======================= -->
+    <section id="view-audit" class="hidden flex-1 overflow-y-auto scroll-thin p-6">
+      <div class="max-w-6xl mx-auto space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-slate-900">Immutable Audit Trail (G2)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Every automated adjudication, re-adjudication, human approval/override, and SOAP core sync</p>
+          </div>
+          <button onclick="loadGlobalAudit()" class="px-3.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold hover:bg-slate-50">Refresh</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-soft">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold uppercase text-[10px] tracking-wider">Timestamp</th>
+                <th class="px-4 py-3 font-semibold uppercase text-[10px] tracking-wider">Claim ID</th>
+                <th class="px-4 py-3 font-semibold uppercase text-[10px] tracking-wider">Actor</th>
+                <th class="px-4 py-3 font-semibold uppercase text-[10px] tracking-wider">Action</th>
+                <th class="px-4 py-3 font-semibold uppercase text-[10px] tracking-wider">Details</th>
+              </tr>
+            </thead>
+            <tbody id="globalAuditBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================= MODAL: UPLOAD NEW CLAIM ======================= -->
+  <div id="uploadModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 border border-slate-200 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Upload New Claim</h3>
+          <p class="text-[11px] text-slate-500">Queued asynchronously with OCR, fraud checks & date-versioned rules</p>
+        </div>
+        <button onclick="closeUploadModal()" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+      </div>
+      <form onsubmit="handleUpload(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Claim ID *</label>
+          <input id="upClaimId" required placeholder="e.g. CLM-2027-001" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500/40 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Policy Number</label>
+            <input id="upPolicyNo" placeholder="STH2400074" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Claim Type (M7)</label>
+            <select id="upClaimType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="inpatient">Auto / In-patient</option>
+              <option value="daycare">Day-care procedure</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Hospital Network Status (M7)</label>
+          <select id="upNetwork" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="true">Network Hospital (0% network co-pay)</option>
+            <option value="false">Non-Network Hospital (+15% co-pay from 1 Jan 2027)</option>
+            <option value="unknown">Unknown (officer can confirm in workbench)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Claim Documents (PDF / JPG / PNG) *</label>
+          <input id="upFiles" type="file" multiple required accept=".pdf,.jpg,.jpeg,.png" class="w-full border-2 border-dashed border-slate-300 rounded-xl p-3.5 bg-slate-50 hover:bg-blue-50/40 transition" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeUploadModal()" class="px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-sm">Queue Claim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= MODAL: LOAD DATASET SAMPLE ======================= -->
+  <div id="sampleModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 border border-slate-200 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Load Starr Dataset Sample</h3>
+          <p class="text-[11px] text-slate-500">Click any claim (CLM001–CLM060) to queue it live through OCR, SOAP & Rules</p>
+        </div>
+        <button onclick="closeSampleModal()" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+      </div>
+      <div id="sampleGrid" class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto scroll-thin p-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl border border-white/10 z-50 flex items-center gap-2"></div>
+
+<script>
+let allClaims = [];
+let selectedClaimPk = null;
+let selectedDetail = null;
+let activePageId = null;
+let activeBbox = null;
+let activeTab = 'adjudication';
+let viewerMode = 'image';
+let zoomPct = 100;
+let pollTimer = null;
+
+const BADGE_MAP = {
+  approve: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  partial: 'bg-amber-50 text-amber-700 border-amber-200',
+  reject: 'bg-rose-50 text-rose-700 border-rose-200',
+  query: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+};
+
+const DOC_BADGE = {
+  bill: 'bg-blue-100 text-blue-700',
+  discharge: 'bg-emerald-100 text-emerald-700',
+  prescription: 'bg-purple-100 text-purple-700',
+  id: 'bg-amber-100 text-amber-700',
+  lab: 'bg-cyan-100 text-cyan-700',
+  other: 'bg-slate-100 text-slate-600',
+};
+
+function fmtINR(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+function renderMdLite(text) {
+  return esc(text || '')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^&gt;\s*(.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^- (.+)$/gm, '<div class="flex gap-1.5 ml-1"><span class="text-blue-500">•</span><span>$1</span></div>')
+    .replace(/\n/g, '<br/>');
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function switchView(name) {
+  ['queue', 'metrics', 'policies', 'audit'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+    const btn = document.getElementById('nav-' + v);
+    btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+      (v === name ? 'bg-white/15 text-white ring-1 ring-white/25' : 'text-slate-300 hover:bg-white/10 hover:text-white');
+  });
+  if (name === 'metrics') loadMetrics();
+  if (name === 'policies') loadPolicies();
+  if (name === 'audit') loadGlobalAudit();
+}
+
+async function fetchHealth() {
+  try {
+    const r = await fetch('/health');
+    const h = await r.json();
+    document.getElementById('headerSubtitle').textContent =
+      `OCR: ${h.ocr_provider} · Eval Hook: ${h.eval_hook_enabled ? 'ON' : 'OFF'} · SOAP Core: ${h.soap_enabled ? 'Connected' : 'OFF'}`;
+  } catch {}
+}
+
+async function refreshAll() {
+  await Promise.all([loadClaims(), loadKpis()]);
+  if (selectedClaimPk) {
+    const summary = allClaims.find(c => c.id === selectedClaimPk);
+    if (summary && (summary.status === 'ready' || summary.status === 'failed')) {
+      if (!selectedDetail || selectedDetail.status !== summary.status) {
+        await selectClaim(selectedClaimPk, true);
+      }
+    }
+  }
+}
+
+async function loadKpis() {
+  const r = await fetch('/api/metrics');
+  const m = await r.json();
+  document.getElementById('kpi-total').textContent = m.total_claims;
+  document.getElementById('kpi-active').textContent = m.queued_or_processing;
+  document.getElementById('kpi-query').textContent = m.decision_counts?.query || 0;
+  document.getElementById('kpi-time').innerHTML = `${m.avg_turnaround_seconds}s <span class="text-[10px] font-normal text-slate-400">vs 4d</span>`;
+  document.getElementById('kpi-override').textContent = `${m.override_rate_pct}%`;
+  document.getElementById('kpi-cost').textContent = `₹${Number(m.avg_cost_inr_per_claim).toFixed(2)}`;
+}
+
+async function loadClaims() {
+  try {
+    const r = await fetch('/api/claims');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    allClaims = d.claims || [];
+    renderQueue();
+    const hasActive = allClaims.some(c => c.status === 'queued' || c.status === 'processing');
+    clearTimeout(pollTimer);
+    if (hasActive) pollTimer = setTimeout(refreshAll, 1400);
+  } catch (err) {
+    document.getElementById('queueList').innerHTML =
+      `<div class="p-6 text-center text-xs text-rose-600">Unable to load claims (${esc(err.message)}). Retrying...</div>`;
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(loadClaims, 3000);
+  }
+}
+
+function renderQueue() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const decFilter = document.getElementById('decisionFilter').value;
+  const typeFilter = document.getElementById('typeFilter').value;
+  const filtered = allClaims.filter(c => {
+    const effDec = c.final_decision || c.auto_decision || '';
+    const normType = (c.claim_type || 'inpatient').replace('_', '');
+    if (decFilter && effDec !== decFilter) return false;
+    if (typeFilter && normType !== typeFilter) return false;
+    if (search) {
+      const hay = `${c.claim_id} ${c.patient_name || ''} ${c.policy_number || ''} ${c.diagnosis || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const el = document.getElementById('queueList');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No claims match filter.<br/>Click <b>Samples</b> or <b>+ New Claim</b>.</div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(c => {
+    const effDec = c.final_decision || c.auto_decision;
+    const isSel = c.id === selectedClaimPk;
+    const badgeCls = BADGE_MAP[effDec] || 'bg-slate-100 text-slate-600 border-slate-200';
+    const isPending = c.status === 'queued' || c.status === 'processing';
+    const normType = (c.claim_type || 'inpatient').replace('_', '');
+    const isDaycare = normType === 'daycare';
+    const isNonNet = c.network === false;
+    const isUnknownNet = c.network === null || c.network === undefined;
+    return `
+      <button onclick="selectClaim('${c.id}')" class="w-full text-left px-3.5 py-3 transition ${isSel ? 'bg-blue-50/90 border-l-4 border-l-blue-600' : 'hover:bg-slate-50 border-l-4 border-l-transparent'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-xs text-slate-900">${esc(c.claim_id)}</span>
+          ${isPending
+            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-semibold">${esc(c.status)} ${c.progress}%</span>`
+            : c.status === 'failed'
+              ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">failed</span>`
+              : `<span class="text-[9.5px] px-2 py-0.5 rounded-full border font-bold uppercase tracking-wide ${badgeCls}">${esc(effDec)}</span>`}
+        </div>
+        <div class="text-xs font-medium text-slate-700 mt-1 truncate">${esc(c.patient_name || 'Extracting documents...')}</div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 mt-0.5">
+          <span class="truncate max-w-[160px]">${esc(c.diagnosis || c.current_step)}</span>
+          <span class="font-bold text-slate-800">${fmtINR(c.final_payable_amount ?? c.auto_payable_amount)}</span>
+        </div>
+        <div class="mt-1.5 flex flex-wrap gap-1 items-center">
+          <span class="text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase ${isDaycare ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'}">${isDaycare ? 'daycare' : 'inpatient'}</span>
+          ${isNonNet ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-semibold">Non-Network</span>` : isUnknownNet ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-800 font-semibold">Net?</span>` : ''}
+          ${(c.rules_version || '').startsWith('2') ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-mono font-semibold">v2</span>` : ''}
+          ${(c.fraud_flags || []).map(f => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">${esc(f)}</span>`).join('')}
+        </div>
+        ${isPending ? `<div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all" style="width:${c.progress}%"></div></div>` : ''}
+      </button>`;
+  }).join('');
+}
+
+async function selectClaim(id, silent = false) {
+  selectedClaimPk = id;
+  if (!silent) { activePageId = null; activeBbox = null; zoomPct = 100; }
+  renderQueue();
+  const r = await fetch(`/api/claims/${id}`);
+  if (!r.ok) return;
+  selectedDetail = await r.json();
+  if (!activePageId && selectedDetail.pages && selectedDetail.pages.length) {
+    const bill = selectedDetail.pages.find(p => p.doc_type === 'bill');
+    activePageId = (bill || selectedDetail.pages[0]).id;
+  }
+  renderDetail();
+}
+
+function jumpToSource(pageId, bbox) {
+  if (!pageId) return;
+  activePageId = pageId;
+  activeBbox = bbox || null;
+  viewerMode = 'image';
+  renderDetail();
+}
+
+function renderDetail() {
+  const c = selectedDetail;
+  const pane = document.getElementById('detailPane');
+  if (!c) return;
+
+  if (c.status === 'queued' || c.status === 'processing') {
+    pane.innerHTML = `
+      <div class="flex-1 flex flex-col items-center justify-center p-8 text-center fade-in">
+        <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <h3 class="text-base font-bold text-slate-900">${esc(c.claim_id)} — ${esc(c.status.toUpperCase())} (${c.progress}%)</h3>
+        <p class="text-xs text-slate-500 mt-1">Stage: <code class="bg-slate-200 px-2 py-0.5 rounded font-mono">${esc(c.current_step)}</code></p>
+        <div class="w-80 h-2.5 bg-slate-200 rounded-full mt-4 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all" style="width:${c.progress}%"></div></div>
+      </div>`;
+    return;
+  }
+
+  if (c.status === 'failed') {
+    pane.innerHTML = `
+      <div class="p-8 max-w-lg mx-auto mt-16 bg-white rounded-2xl border border-rose-200 shadow-soft">
+        <h3 class="text-rose-700 font-bold text-base">Processing Failed (${esc(c.claim_id)})</h3>
+        <p class="text-xs text-slate-600 mt-2">${esc(c.error_message || 'Unknown error')}</p>
+      </div>`;
+    return;
+  }
+
+  const effDec = c.final_decision || c.auto_decision;
+  const effPay = c.final_payable_amount ?? c.auto_payable_amount;
+  const badgeCls = BADGE_MAP[effDec] || 'bg-slate-100 text-slate-600';
+  const curPage = (c.pages || []).find(p => p.id === activePageId) || (c.pages || [])[0];
+  const bd = c.rule_breakdown || {};
+  const isDaycare = (c.claim_type || 'inpatient').replace('_', '') === 'daycare';
+  const netVal = c.network;
+  const rulesVer = c.rules_version || bd.rules_version || '1.0.0';
+
+  let boxHtml = '';
+  if (activeBbox && activeBbox.length === 4) {
+    const [x1, y1, x2, y2] = activeBbox;
+    boxHtml = `<div class="bbox-highlight" style="left:${x1/10}%; top:${y1/10}%; width:${(x2-x1)/10}%; height:${(y2-y1)/10}%;"></div>`;
+  }
+
+  pane.innerHTML = `
+    <!-- Claim Header -->
+    <div class="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-4 shrink-0 fade-in">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-base font-extrabold text-slate-900">${esc(c.claim_id)}</h2>
+          <span class="text-[10.5px] px-2.5 py-0.5 rounded-full border font-bold uppercase tracking-wide ${badgeCls}">${esc(effDec)}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${isDaycare ? 'bg-teal-100 text-teal-800 border border-teal-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
+            ${isDaycare ? 'Day-Care' : 'In-Patient'}
+          </span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${netVal === false ? 'bg-orange-100 text-orange-800 border border-orange-200' : netVal === true ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-yellow-100 text-yellow-800 border border-yellow-200'}">
+            ${netVal === false ? 'Non-Network' : netVal === true ? 'Network' : 'Network Unknown'}
+          </span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold bg-sky-50 text-sky-700 border border-sky-200">Rules v${esc(rulesVer)}</span>
+          ${c.soap_reference_number ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">SOAP: ${esc(c.soap_reference_number)}</span>` : ''}
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1 truncate">
+          <b>${esc(c.patient_name || '—')}</b> · ${esc(c.policy_plan || 'Policy N/A')} (<code class="font-mono">${esc(c.policy_number || '—')}</code>) · SI ${fmtINR(c.policy_sum_insured)} · ${(c.total_latency_ms/1000).toFixed(2)}s · ₹${Number(c.cost_inr || 0).toFixed(3)}
+        </p>
+      </div>
+      <div class="text-right shrink-0 flex items-center gap-3">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-1.5">
+          <div class="text-[10px] font-medium text-slate-500">Billed <span class="font-semibold text-slate-700">${fmtINR(c.total_billed)}</span> → Payable</div>
+          <div class="text-xl font-extrabold text-emerald-700 leading-tight">${fmtINR(effPay)}</div>
+        </div>
+        <button onclick="deleteCurrentClaim()" title="Delete claim" class="p-2 rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Step Officer Workflow Bar -->
+    <div class="bg-slate-50 border-b border-slate-200 px-5 py-1.5 flex items-center gap-6 text-[10.5px] font-semibold shrink-0">
+      <div class="flex items-center gap-1.5 text-emerald-700"><span class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px]">✓</span> 1. Extracted & Adjudicated</div>
+      <span class="text-slate-300">→</span>
+      <div class="flex items-center gap-1.5 ${c.final_decision ? 'text-emerald-700' : 'text-blue-700'}"><span class="w-4 h-4 rounded-full ${c.final_decision ? 'bg-emerald-600' : 'bg-blue-600'} text-white flex items-center justify-center text-[9px]">${c.final_decision ? '✓' : '2'}</span> 2. Officer Review ${c.final_decision ? `(${esc(c.final_decision.toUpperCase())})` : '(Pending)'}</div>
+      <span class="text-slate-300">→</span>
+      <div class="flex items-center gap-1.5 ${c.soap_reference_number ? 'text-emerald-700' : 'text-slate-400'}"><span class="w-4 h-4 rounded-full ${c.soap_reference_number ? 'bg-emerald-600' : 'bg-slate-300'} text-white flex items-center justify-center text-[9px]">${c.soap_reference_number ? '✓' : '3'}</span> 3. SOAP Core ${c.soap_reference_number ? `(${esc(c.soap_reference_number)})` : '(Pending Sync)'}</div>
+      <button onclick="copyEvalJson()" class="ml-auto text-[10px] px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-mono">Copy Eval JSON</button>
+    </div>
+
+    <!-- Split Body -->
+    <div class="flex-1 flex overflow-hidden">
+      <!-- Document Viewer -->
+      <div class="w-[45%] border-r border-slate-200 bg-slate-200/60 flex flex-col overflow-hidden">
+        <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 overflow-x-auto scroll-thin pb-0.5">
+            ${(c.pages || []).map(p => `
+              <button onclick="jumpToSource('${p.id}', null)" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold whitespace-nowrap border transition ${curPage && curPage.id === p.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                <span class="uppercase text-[9px] mr-1 px-1 py-0.5 rounded ${curPage && curPage.id === p.id ? 'bg-white/20 text-white' : (DOC_BADGE[p.doc_type] || DOC_BADGE.other)}">${esc(p.doc_type)}</span>
+                ${esc(p.filename)}${p.is_duplicate ? ' ·DUP' : ''}${p.language === 'hi' ? ' ·HI' : ''}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-1 shrink-0 bg-slate-100 p-0.5 rounded-lg">
+            <button onclick="zoomPct=Math.max(80, zoomPct-20); renderDetail()" class="text-[10px] px-1.5 py-0.5 rounded hover:bg-white font-bold">−</button>
+            <span class="text-[9.5px] font-mono text-slate-600 w-7 text-center">${zoomPct}%</span>
+            <button onclick="zoomPct=Math.min(180, zoomPct+20); renderDetail()" class="text-[10px] px-1.5 py-0.5 rounded hover:bg-white font-bold">+</button>
+            <button onclick="viewerMode='image'; renderDetail()" class="text-[10px] px-2 py-0.5 rounded font-semibold ${viewerMode==='image' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'}">Img</button>
+            <button onclick="viewerMode='ocr'; renderDetail()" class="text-[10px] px-2 py-0.5 rounded font-semibold ${viewerMode==='ocr' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'}">OCR</button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-auto scroll-thin p-4 flex items-start justify-center">
+          ${curPage ? (viewerMode === 'image'
+            ? `<div class="relative inline-block shadow-lg bg-white rounded-lg overflow-hidden ring-1 ring-slate-300" style="width:${zoomPct}%; max-width:none;">
+                 <img src="${curPage.image_url}" class="block w-full h-auto" alt="${esc(curPage.filename)}" />
+                 ${boxHtml}
+               </div>`
+            : `<pre class="w-full bg-white p-4 rounded-xl border border-slate-200 shadow-xs text-[11px] whitespace-pre-wrap font-mono text-slate-700 leading-relaxed">${esc(curPage.ocr_text || '(No text extracted)')}</pre>`)
+          : '<div class="text-xs text-slate-400">No document pages.</div>'}
+        </div>
+      </div>
+
+      <!-- Right Tabs Panel -->
+      <div class="flex-1 flex flex-col overflow-hidden bg-white">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 shrink-0 bg-slate-50/40">
+          <div class="flex gap-5">
+            ${[
+              ['adjudication', 'Adjudication & Citations'],
+              ['decide', 'Decide & SOAP'],
+              ['chat', 'Claim Chat'],
+              ['audit', `Audit (${(c.audit_logs||[]).length})`],
+            ].map(([key, label]) => `
+              <button onclick="activeTab='${key}'; renderDetail()" class="py-2.5 text-xs font-semibold border-b-2 transition ${activeTab===key ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${label}</button>
+            `).join('')}
+          </div>
+          <!-- M7 quick-toggle badge hint -->
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <button onclick="quickToggleNetwork(${netVal === false ? 'true' : 'false'})" class="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 font-semibold text-slate-700 transition" title="Toggle Network/Non-Network & recalculate">
+              Switch to ${netVal === false ? 'Network' : 'Non-Network'}
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto scroll-thin p-4 space-y-4">
+          ${activeTab === 'adjudication' ? renderAdjudicationTab(c, bd) : ''}
+          ${activeTab === 'decide' ? renderDecideTab(c) : ''}
+          ${activeTab === 'chat' ? renderChatTab(c) : ''}
+          ${activeTab === 'audit' ? renderAuditTab(c) : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAdjudicationTab(c, bd) {
+  const src = c.field_sources || {};
+  const billed = Math.max(1, Number(c.total_billed || 0));
+  const pay = Number(c.final_payable_amount ?? c.auto_payable_amount ?? 0);
+  const np = Number(bd.non_payable_deduction || 0);
+  const rp = Number(bd.room_and_proportionate_deduction || 0);
+  const sub = Number(bd.sub_limit_deduction || 0);
+  const cp = Number(bd.copay_deduction || 0);
+  const pct = v => Math.max(0, Math.min(100, (v / billed) * 100));
+
+  const fieldRows = [
+    ['patient_name', 'Patient Name', c.patient_name],
+    ['patient_age', 'Age / Sex', `${c.patient_age ?? '—'} / ${c.patient_gender ?? '—'}`],
+    ['admission_date', 'Admission Date', c.admission_date],
+    ['discharge_date', 'Discharge Date', c.discharge_date],
+    ['diagnosis', 'Diagnosis', c.diagnosis],
+    ['room_type', 'Room / Rate', `${c.room_type || '—'} @ ${fmtINR(c.room_rate_per_day)}/day`],
+    ['bill_number', 'Bill Number', c.bill_number],
+    ['printed_total', 'Printed Bill Total', fmtINR(c.printed_total)],
+  ];
+
+  const fraudHtml = (c.fraud_signals || []).length ? `
+    <div class="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 space-y-2">
+      <div class="text-xs font-bold text-rose-800 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+        Fraud & Quality Signals (Clause 7.4)
+      </div>
+      ${c.fraud_signals.map(f => `
+        <div class="text-xs text-rose-900 bg-white border border-rose-200 rounded-lg px-3 py-2 shadow-xs">
+          <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold mr-1.5">${esc(f.flag_type)}</span>
+          ${esc(f.summary)}
+        </div>`).join('')}
+    </div>` : '';
+
+  const m7Banner = (bd.daycare_room_waiver_applied || (bd.non_network_copay_rate || 0) > 0) ? `
+    <div class="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-teal-50 p-3 text-xs flex flex-wrap gap-2 items-center">
+      <span class="font-bold text-sky-900">Rules v${esc(bd.rules_version || '2.0.0')} Applied:</span>
+      ${bd.daycare_room_waiver_applied ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-semibold">Day-care room-rent waiver [Clause 4.4]</span>` : ''}
+      ${(bd.non_network_copay_rate || 0) > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-semibold">Non-network +${Math.round(bd.non_network_copay_rate*100)}% co-pay [Clause 6.2]${bd.copay_cap_applied ? ' (Total capped at 30%)' : ''}</span>` : ''}
+    </div>` : '';
+
+  return `
+    ${fraudHtml}
+    ${m7Banner}
+
+    <!-- Visual Payout Waterfall -->
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="font-bold text-slate-700 uppercase tracking-wider">Payout Waterfall</span>
+        <span class="font-semibold text-slate-600">${Math.round(pay/billed*100)}% of billed payable</span>
+      </div>
+      <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-200">
+        <div class="bg-emerald-500 h-full" style="width:${pct(pay)}%" title="Payable ${fmtINR(pay)}"></div>
+        <div class="bg-rose-400 h-full" style="width:${pct(np)}%" title="Non-Payable ${fmtINR(np)}"></div>
+        <div class="bg-amber-400 h-full" style="width:${pct(rp)}%" title="Room/Prop ${fmtINR(rp)}"></div>
+        <div class="bg-violet-400 h-full" style="width:${pct(sub)}%" title="Sub-limit ${fmtINR(sub)}"></div>
+        <div class="bg-orange-400 h-full" style="width:${pct(cp)}%" title="Co-pay ${fmtINR(cp)}"></div>
+      </div>
+      <div class="grid grid-cols-5 gap-2 text-center text-xs pt-0.5">
+        <div><div class="text-[10px] text-slate-500">Billed</div><div class="font-bold">${fmtINR(c.total_billed)}</div></div>
+        <div><div class="text-[10px] text-rose-600">● Non-Pay</div><div class="font-bold text-rose-700">-${fmtINR(np)}</div></div>
+        <div><div class="text-[10px] text-amber-600">● Room/Prop</div><div class="font-bold text-amber-700">-${fmtINR(rp)}</div></div>
+        <div><div class="text-[10px] text-violet-600">● Sub-Limit</div><div class="font-bold text-violet-700">-${fmtINR(sub)}</div></div>
+        <div><div class="text-[10px] text-orange-600">● Co-Pay (${Math.round((bd.copay_rate||0)*100)}%)</div><div class="font-bold text-orange-700">-${fmtINR(cp)}</div></div>
+      </div>
+    </div>
+
+    <!-- Extracted fields -->
+    <div>
+      <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Extracted Fields <span class="font-normal normal-case text-slate-400">— click any field to highlight source box</span></h3>
+      <div class="grid grid-cols-2 gap-2">
+        ${fieldRows.map(([key, label, val]) => {
+          const s = src[key];
+          return `
+            <button onclick='jumpToSource(${JSON.stringify(s?.page_id || null)}, ${JSON.stringify(s?.bbox || null)})'
+              class="card-lift text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30">
+              <div class="flex items-center justify-between text-[10px] text-slate-500">
+                <span class="font-medium">${label}</span>
+                ${s ? `<span class="text-blue-600 font-mono font-semibold truncate max-w-[110px]">${esc(s.filename)}</span>` : ''}
+              </div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5 truncate">${esc(val ?? '—')}</div>
+            </button>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Line items table -->
+    <div>
+      <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Line-by-Line Adjudication</h3>
+      <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+        <table class="w-full text-[11px] text-left">
+          <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-2 font-semibold">Item</th>
+              <th class="px-2.5 py-2 font-semibold text-right">Billed</th>
+              <th class="px-2.5 py-2 font-semibold text-right">Deducted</th>
+              <th class="px-2.5 py-2 font-semibold text-right">Payable</th>
+              <th class="px-3 py-2 font-semibold">Reason / Clause</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${(c.line_items || []).map(li => `
+              <tr onclick='jumpToSource(${JSON.stringify(li.page_id || null)}, ${JSON.stringify(li.bbox || null)})'
+                class="hover:bg-blue-50/50 cursor-pointer transition">
+                <td class="px-3 py-2 font-semibold text-slate-800">${esc(li.description)}</td>
+                <td class="px-2.5 py-2 text-right font-mono">${fmtINR(li.billed_amount)}</td>
+                <td class="px-2.5 py-2 text-right font-mono ${li.deducted_amount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-300'}">${li.deducted_amount > 0 ? '-' + fmtINR(li.deducted_amount) : '—'}</td>
+                <td class="px-2.5 py-2 text-right font-mono font-bold text-emerald-700">${fmtINR(li.payable_amount)}</td>
+                <td class="px-3 py-2 text-slate-600"><span class="text-[9.5px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-semibold mr-1">${esc(li.clause)}</span>${esc(li.reason)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Clause reasoning -->
+    <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 class="text-xs font-bold text-blue-950">Policy Clause Reasoning & Citations</h3>
+        <div class="flex flex-wrap gap-1">${(c.cited_clauses || []).map(cl => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-700 font-mono font-semibold">Clause ${esc(cl)}</span>`).join('')}</div>
+      </div>
+      <div class="text-xs text-slate-800 leading-relaxed prose-lite">${renderMdLite(c.clause_reasoning || c.auto_reason || '')}</div>
+    </div>
+  `;
+}
+
+function renderDecideTab(c) {
+  const effDec = c.final_decision || c.auto_decision || 'query';
+  const effPay = c.final_payable_amount ?? c.auto_payable_amount ?? 0;
+  const isDaycare = (c.claim_type || 'inpatient').replace('_', '') === 'daycare';
+  const netVal = c.network;
+  return `
+    <!-- M7 Re-adjudicate panel -->
+    <div class="border border-sky-200 bg-sky-50/50 rounded-xl p-4 space-y-3">
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-900">Hospital Network & Claim Type (M7)</h3>
+        <p class="text-[11px] text-sky-800/80 mt-0.5">When hospital network status is unknown or amended, update it here to immediately re-run the deterministic rules engine (v${esc(c.rules_version || '1.0.0')}).</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <select id="readjNetwork" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <option value="true" ${netVal===true?'selected':''}>Network Hospital (0%)</option>
+          <option value="false" ${netVal===false?'selected':''}>Non-Network Hospital (+15%)</option>
+        </select>
+        <select id="readjType" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <option value="inpatient" ${!isDaycare?'selected':''}>In-Patient</option>
+          <option value="daycare" ${isDaycare?'selected':''}>Day-Care Procedure</option>
+        </select>
+      </div>
+      <button onclick="reAdjudicate()" class="px-3.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs">Re-Adjudicate Rules</button>
+    </div>
+
+    <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Officer Decision (Approve or Override)</h3>
+      <form onsubmit="submitDecision(event)" class="space-y-3 text-xs">
+        <div id="decError" class="hidden rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11px] font-medium"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-600 mb-1 font-semibold">Decision</label>
+            <select id="decChoice" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="approve" ${effDec==='approve'?'selected':''}>APPROVE</option>
+              <option value="partial" ${effDec==='partial'?'selected':''}>PARTIAL</option>
+              <option value="reject" ${effDec==='reject'?'selected':''}>REJECT</option>
+              <option value="query" ${effDec==='query'?'selected':''}>QUERY (HOLD)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-1 font-semibold">Payable Amount (INR)</label>
+            <input id="decAmount" type="number" step="1" value="${effPay}" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1 font-semibold">Officer Name</label>
+          <input id="decOfficer" value="${esc(c.reviewed_by || 'Ananya Sharma')}" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1 font-semibold">Reason <span class="font-normal text-slate-400">(mandatory if overriding copilot)</span></label>
+          <textarea id="decReason" rows="2" placeholder="Explain approval note or override rationale..." class="w-full border border-slate-300 rounded-lg px-3 py-2">${esc(c.override_reason || '')}</textarea>
+        </div>
+        <label class="flex items-center gap-2 text-slate-700 font-medium">
+          <input id="decPushSoap" type="checkbox" class="rounded" /> Immediately push decision to legacy SOAP Core
+        </label>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm">Save Officer Decision</button>
+      </form>
+    </div>
+
+    <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Legacy SOAP Core Integration (M6)</h3>
+          <p class="text-[11px] text-slate-500">Idempotent submission with RequestId, session refresh & retries</p>
+        </div>
+        <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase font-bold">${esc(c.soap_status)}</span>
+      </div>
+      <div class="flex gap-2 text-xs">
+        <button onclick="pushSoap()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-semibold">Push Decision to SOAP</button>
+        <button onclick="reconcileSoap()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Reconcile Status</button>
+      </div>
+      ${(c.soap_submissions || []).length ? `
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg text-[11px]">
+          ${c.soap_submissions.map(s => `
+            <div class="px-3 py-2 flex items-center justify-between">
+              <div>
+                <span class="font-bold">${esc(s.operation)}</span>
+                <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded font-semibold ${s.status==='success'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${esc(s.status)}</span>
+                ${s.reference_number ? `<span class="ml-1.5 font-mono text-slate-600">${esc(s.reference_number)}</span>` : ''}
+                ${s.error_message ? `<div class="text-rose-600 mt-0.5">${esc(s.error_message)}</div>` : ''}
+              </div>
+              <span class="text-slate-400 font-mono">${s.latency_ms} ms</span>
+            </div>`).join('')}
+        </div>` : '<div class="text-[11px] text-slate-400">No SOAP calls recorded yet.</div>'}
+    </div>
+  `;
+}
+
+function renderChatTab(c) {
+  const msgs = c.chat_messages || [];
+  return `
+    <div class="flex flex-col h-full gap-3">
+      <div class="flex flex-wrap gap-1.5">
+        ${['Why was the amount reduced?', 'Any fraud flags?', 'What is on the prescription?', 'Show lab values', 'Which policy clauses apply?']
+          .map(q => `<button onclick="sendChat('${q}')" class="text-[11px] px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 font-medium transition">${q}</button>`).join('')}
+      </div>
+      <div class="flex-1 space-y-2.5 overflow-y-auto scroll-thin pr-1">
+        ${msgs.length ? msgs.map(m => `
+          <div class="p-3 rounded-xl text-xs leading-relaxed ${m.role==='user' ? 'bg-blue-600 text-white ml-12 shadow-sm' : 'bg-slate-100 text-slate-800 mr-8 prose-lite border border-slate-200/70'}">
+            ${m.role==='user' ? esc(m.content) : renderMdLite(m.content)}
+            ${(m.citations || []).length ? `<div class="mt-2 flex flex-wrap gap-1">${m.citations.map(ci => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-mono">${esc(ci.ref)}</span>`).join('')}</div>` : ''}
+          </div>`).join('') : '<div class="text-xs text-slate-400 text-center py-10">Ask anything grounded strictly on this claim\'s documents, line items, and policy wording.</div>'}
+      </div>
+      <form onsubmit="handleChatSubmit(event)" class="flex gap-2 shrink-0">
+        <input id="chatInput" placeholder="Ask about this claim..." class="flex-1 text-xs border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/40" />
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs">Ask</button>
+      </form>
+    </div>
+  `;
+}
+
+function renderAuditTab(c) {
+  return `
+    <div class="space-y-2.5">
+      ${(c.audit_logs || []).map(a => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs">
+          <div class="flex items-center justify-between">
+            <div><span class="font-bold text-slate-800 font-mono text-[11px]">${esc(a.action)}</span> <span class="text-slate-500 ml-1.5">by <b>${esc(a.actor)}</b></span></div>
+            <span class="text-[10px] text-slate-400 font-mono">${esc((a.created_at||'').replace('T',' ').slice(0,19))}</span>
+          </div>
+          <pre class="text-[10px] text-slate-600 mt-1.5 bg-white border border-slate-200 p-2 rounded-lg overflow-x-auto font-mono">${esc(JSON.stringify(a.details, null, 2))}</pre>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function quickToggleNetwork(val) {
+  const r = await fetch(`/api/claims/${selectedClaimPk}/re-adjudicate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ network: val, officer_name: 'Officer', reason: `Switched network status to ${val}` }),
+  });
+  const d = await r.json();
+  if (!r.ok) { toast('Failed: ' + (d.detail || 'Error')); return; }
+  selectedDetail = d.claim;
+  toast(`Re-adjudicated (${val ? 'Network' : 'Non-Network'}) → ${fmtINR(d.claim.auto_payable_amount)}`);
+  renderDetail(); refreshAll();
+}
+
+async function reAdjudicate() {
+  const net = document.getElementById('readjNetwork').value === 'true';
+  const ct = document.getElementById('readjType').value;
+  const r = await fetch(`/api/claims/${selectedClaimPk}/re-adjudicate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ network: net, claim_type: ct, officer_name: 'Ananya Sharma', reason: `Officer set network=${net}, claim_type=${ct}` }),
+  });
+  const d = await r.json();
+  if (!r.ok) { toast('Failed: ' + (d.detail || 'Error')); return; }
+  selectedDetail = d.claim;
+  toast(`Re-adjudicated! Payable: ${fmtINR(d.claim.auto_payable_amount)}`);
+  renderDetail(); refreshAll();
+}
+
+async function deleteCurrentClaim() {
+  if (!selectedDetail) return;
+  if (!confirm(`Delete claim ${selectedDetail.claim_id} and its stored documents?`)) return;
+  const r = await fetch(`/api/claims/${selectedClaimPk}`, { method: 'DELETE' });
+  if (!r.ok) { toast('Failed to delete claim'); return; }
+  toast(`Deleted ${selectedDetail.claim_id}`);
+  selectedClaimPk = null;
+  selectedDetail = null;
+  document.getElementById('detailPane').innerHTML =
+    `<div class="flex-1 flex items-center justify-center text-xs text-slate-400">Claim deleted. Select another claim from the queue.</div>`;
+  await refreshAll();
+}
+
+async function copyEvalJson() {
+  if (!selectedDetail) return;
+  const payload = {
+    decision: selectedDetail.final_decision || selectedDetail.auto_decision,
+    payable_amount: selectedDetail.final_payable_amount ?? selectedDetail.auto_payable_amount,
+    claim_type: (selectedDetail.claim_type || 'inpatient').replace('_', '') === 'daycare' ? 'daycare' : 'inpatient',
+    fields: {
+      patient_name: selectedDetail.patient_name,
+      admission_date: selectedDetail.admission_date,
+      discharge_date: selectedDetail.discharge_date,
+      diagnosis: selectedDetail.diagnosis,
+      total_billed: selectedDetail.total_billed,
+    },
+    fraud_flags: selectedDetail.fraud_flags || [],
+  };
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+    toast('Copied Eval JSON to clipboard!');
+  } catch {
+    toast('Could not access clipboard');
+  }
+}
+
+async function submitDecision(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('decError');
+  if (errEl) errEl.classList.add('hidden');
+  const payload = {
+    decision: document.getElementById('decChoice').value,
+    payable_amount: Number(document.getElementById('decAmount').value),
+    officer_name: document.getElementById('decOfficer').value,
+    reason: document.getElementById('decReason').value,
+    push_to_soap: document.getElementById('decPushSoap').checked,
+  };
+  const r = await fetch(`/api/claims/${selectedClaimPk}/decision`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const d = await r.json();
+  if (!r.ok) {
+    const msg = d.detail || 'Failed to save decision';
+    if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+    toast('Error: ' + msg);
+    return;
+  }
+  selectedDetail = d.claim;
+  toast(d.is_override ? 'Override logged & saved!' : 'Decision approved & saved!');
+  renderDetail(); refreshAll();
+}
+
+async function pushSoap() {
+  toast('Pushing decision to SOAP core (2-6s)...');
+  const r = await fetch(`/api/claims/${selectedClaimPk}/soap/push`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
+  });
+  const d = await r.json();
+  if (!r.ok) { toast('SOAP error: ' + (d.detail || 'Failed')); return; }
+  toast(`SOAP submitted! Ref: ${d.reference_number}`);
+  selectClaim(selectedClaimPk, true);
+}
+
+async function reconcileSoap() {
+  toast('Reconciling with SOAP core...');
+  const r = await fetch(`/api/claims/${selectedClaimPk}/soap/reconcile`, { method: 'POST' });
+  const d = await r.json();
+  if (!r.ok) { toast('SOAP error: ' + (d.detail || 'Failed')); return; }
+  toast(`Reconciled: ${d.core_state?.status || 'ok'} (${d.latency_ms}ms)`);
+  selectClaim(selectedClaimPk, true);
+}
+
+async function handleChatSubmit(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  await sendChat(q);
+}
+async function sendChat(q) {
+  const r = await fetch(`/api/claims/${selectedClaimPk}/chat`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }),
+  });
+  if (!r.ok) { toast('Chat failed'); return; }
+  await selectClaim(selectedClaimPk, true);
+}
+
+function openUploadModal() { document.getElementById('uploadModal').classList.remove('hidden'); }
+function closeUploadModal() { document.getElementById('uploadModal').classList.add('hidden'); }
+
+async function handleUpload(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('claim_id', document.getElementById('upClaimId').value.trim());
+  const pol = document.getElementById('upPolicyNo').value.trim();
+  if (pol) fd.append('policy_number', pol);
+  fd.append('claim_type', document.getElementById('upClaimType').value);
+  fd.append('network', document.getElementById('upNetwork').value);
+  for (const f of document.getElementById('upFiles').files) fd.append('files', f);
+
+  const r = await fetch('/api/claims/upload', { method: 'POST', body: fd });
+  const d = await r.json();
+  if (!r.ok) { toast('Upload failed: ' + (d.detail || 'Error')); return; }
+  closeUploadModal(); toast(`Queued ${d.claim_id}`);
+  await refreshAll(); selectClaim(d.id);
+}
+
+async function openSampleModal() {
+  document.getElementById('sampleModal').classList.remove('hidden');
+  const r = await fetch('/api/dataset/samples');
+  const d = await r.json();
+  document.getElementById('sampleGrid').innerHTML = (d.samples || []).map(s =>
+    `<button onclick="loadSample('${s}')" class="px-2 py-2 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition">${s}</button>`
+  ).join('') || '<div class="col-span-5 text-xs text-slate-400 text-center py-6">Dataset not found at data/dataset/claims</div>';
+}
+function closeSampleModal() { document.getElementById('sampleModal').classList.add('hidden'); }
+
+async function loadSample(sampleId) {
+  closeSampleModal();
+  const r = await fetch(`/api/claims/load-sample/${sampleId}`, { method: 'POST' });
+  const d = await r.json();
+  if (!r.ok) { toast('Failed: ' + (d.detail || 'Error')); return; }
+  toast(`Loaded ${sampleId} into queue`);
+  await refreshAll(); selectClaim(d.id);
+}
+
+async function loadMetrics() {
+  const r = await fetch('/api/metrics');
+  const m = await r.json();
+  document.getElementById('slaCopilotSec').textContent = `${m.avg_turnaround_seconds}s`;
+  document.getElementById('metricsCards').innerHTML = [
+    ['Processed Claims', `${m.ready_claims}`, `${m.total_claims} total submitted`, 'text-slate-900'],
+    ['Total Billed', fmtINR(m.total_billed_inr), `Net payable ${fmtINR(m.total_payable_inr)}`, 'text-blue-700'],
+    ['Leakage Prevented', fmtINR(m.savings_inr), `non-pay, room cap, sub-limit, co-pay`, 'text-emerald-700'],
+    ['Cost / Claim', `₹${Number(m.avg_cost_inr_per_claim).toFixed(3)}`, `${m.ocr_engine}`, 'text-indigo-700'],
+  ].map(([k, v, s, cls]) => `
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft card-lift">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">${k}</div>
+      <div class="text-2xl font-extrabold mt-1 ${cls}">${v}</div>
+      <div class="text-[11px] text-slate-500 mt-1">${s}</div>
+    </div>`).join('');
+
+  const totalD = Math.max(1, m.ready_claims);
+  const colors = { approve: 'bg-emerald-500', partial: 'bg-amber-500', reject: 'bg-rose-500', query: 'bg-indigo-500' };
+  document.getElementById('metricsDecisions').innerHTML = Object.entries(m.decision_counts || {}).map(([k, v]) => `
+    <div>
+      <div class="flex justify-between mb-1"><span class="uppercase font-bold text-slate-700">${k}</span><span class="font-mono font-semibold">${v} (${Math.round(v/totalD*100)}%)</span></div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${colors[k]||'bg-blue-600'} rounded-full transition-all" style="width:${Math.round(v/totalD*100)}%"></div></div>
+    </div>`).join('');
+
+  const fEntries = Object.entries(m.fraud_counts || {});
+  document.getElementById('metricsFraud').innerHTML = fEntries.length
+    ? fEntries.map(([k, v]) => `<div class="flex justify-between items-center py-2 px-3 rounded-lg bg-rose-50/70 border border-rose-100"><code class="text-rose-700 font-bold text-[11px]">${k}</code><span class="font-extrabold text-rose-800 bg-white px-2 py-0.5 rounded-full border border-rose-200">${v}</span></div>`).join('')
+    : '<div class="text-slate-400">No fraud flags recorded yet.</div>';
+
+  const lEntries = Object.entries(m.step_latency_avg_ms || {});
+  const maxL = Math.max(1, ...lEntries.map(x => x[1]));
+  document.getElementById('metricsLatency').innerHTML = lEntries.length
+    ? lEntries.map(([k, v]) => `
+        <div class="flex items-center gap-3">
+          <div class="w-44 text-slate-600 font-mono text-[11px] font-medium">${k}</div>
+          <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:${Math.round(v/maxL*100)}%"></div></div>
+          <div class="w-20 text-right font-mono font-bold text-slate-700">${v} ms</div>
+        </div>`).join('')
+    : '<div class="text-slate-400">Process claims to measure step latencies.</div>';
+}
+
+async function loadPolicies() {
+  const r = await fetch('/api/policies');
+  const d = await r.json();
+  const rvs = d.rules?.rule_versions || {};
+  const plans = d.rules?.plans || {};
+  const rvCards = Object.entries(rvs).map(([k, v]) => `
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Rule Version ${esc(v.version)} (${esc(k.toUpperCase())})</h3>
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${k==='v2'?'bg-sky-100 text-sky-800':'bg-slate-100 text-slate-600'}">${esc(v.effective_from)} → ${esc(v.effective_to || 'open')}</span>
+      </div>
+      <div class="text-xs text-slate-600 space-y-1.5 mt-3">
+        <div>Day-care room-rent waiver: <b class="${v.daycare_waives_room_rent?'text-emerald-700':'text-slate-500'}">${v.daycare_waives_room_rent?'ENABLED (Clause 4.4)':'Disabled'}</b></div>
+        <div>Non-network co-pay: <b class="${v.non_network_copay_enabled?'text-orange-700':'text-slate-500'}">${v.non_network_copay_enabled?`${Math.round(v.non_network_copay_rate*100)}% (Clause 6.2)`:'Disabled'}</b></div>
+        <div>Max stacked co-pay cap: <b>${Math.round(v.max_total_copay_rate*100)}%</b></div>
+      </div>
+    </div>`).join('');
+  const planCards = Object.entries(plans).map(([name, cfg]) => `
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">${esc(name)}</h3>
+        <span class="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">${esc(cfg.uin)}</span>
+      </div>
+      <div class="text-xs text-slate-600 space-y-1 mt-2">
+        <div>Room Rent: <b>${cfg.room_rent.mode==='percent_sum_insured'?`${cfg.room_rent.normal_pct*100}% normal / ${cfg.room_rent.icu_pct*100}% ICU of SI`:`₹${cfg.room_rent.normal_limit.toLocaleString('en-IN')} / ₹${cfg.room_rent.icu_limit.toLocaleString('en-IN')}`}</b></div>
+        <div>Cataract Sub-limit: <b>₹${cfg.sub_limits.cataract.amount.toLocaleString('en-IN')}/eye</b></div>
+        <div>Base Co-pay: <b>${(cfg.copay.rules||[]).length ? cfg.copay.rules.map(x=>`${Math.round(x.rate*100)}% (${x.description})`).join(', ') : '0%'}</b></div>
+      </div>
+    </div>`).join('');
+  document.getElementById('policiesContent').innerHTML = rvCards + planCards;
+}
+
+async function loadGlobalAudit() {
+  const r = await fetch('/api/audit');
+  const d = await r.json();
+  document.getElementById('globalAuditBody').innerHTML = (d.logs || []).map(l => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-2.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">${esc((l.created_at||'').replace('T',' ').slice(0,19))}</td>
+      <td class="px-4 py-2.5 font-bold">${esc(l.claim_id)}</td>
+      <td class="px-4 py-2.5 text-slate-600">${esc(l.actor)}</td>
+      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold">${esc(l.action)}</span></td>
+      <td class="px-4 py-2.5 text-[11px] text-slate-600 max-w-md truncate font-mono">${esc(JSON.stringify(l.details))}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="p-8 text-center text-slate-400">No audit entries yet.</td></tr>';
+}
+
+switchView('queue');
+fetchHealth();
+refreshAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+services:
+  copilot:
+    build: .
+    container_name: starr-claims-copilot
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_RESIDENCY_REGION: ap-south-1
+      DATABASE_URL: postgresql+psycopg2://starr:starr_secret@postgres:5432/starr_copilot
+      EVAL_HOOK_ENABLED: ${EVAL_HOOK_ENABLED:-true}
+      STORAGE_DIR: /app/data/storage
+      SOAP_ENDPOINT_URL: ${SOAP_ENDPOINT_URL:-https://d1zpa9eaxy19y4.cloudfront.net/core}
+      SOAP_USERNAME: ${SOAP_USERNAME:-sandbox}
+      SOAP_PASSWORD: ${SOAP_PASSWORD:-starr-sandbox}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OCR_PROVIDER: ${OCR_PROVIDER:-auto}
+      USE_LOCAL_OCR_FALLBACK: "true"
+    volumes:
+      - copilot_storage:/app/data/storage
+      - ./config:/app/config:ro
+      - ./data/dataset:/app/data/dataset:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: starr-copilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: starr
+      POSTGRES_PASSWORD: starr_secret
+      POSTGRES_DB: starr_copilot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U starr -d starr_copilot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  copilot_storage:
+  postgres_data:

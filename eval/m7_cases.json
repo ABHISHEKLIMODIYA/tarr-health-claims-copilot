@@ -1,0 +1,121 @@
+[
+  {
+    "case_id": "M7_01_DAYCARE_SAME_DAY",
+    "description": "Day-care chemotherapy (same-day 2027-01-05), network, Smart 5L — room rent waiver + non-payable excluded",
+    "policy": {"plan": "Starr Smart Health", "sum_insured": 500000, "age": 48, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Chemotherapy", "admission_date": "2027-01-05", "discharge_date": "2027-01-05", "room_rate_per_day": 10000, "stay_days": 1},
+    "network": true,
+    "discharge_text": "Admitted for routine chemotherapy cycle.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 10000},
+      {"description": "Nursing charges", "billed_amount": 4000},
+      {"description": "Pharmacy", "billed_amount": 18000},
+      {"description": "Gloves", "billed_amount": 500}
+    ],
+    "expected_claim_type": "daycare",
+    "expected_decision": "approve",
+    "expected_payable_v1": 25000,
+    "expected_payable_v2": 32000
+  },
+  {
+    "case_id": "M7_02_DAYCARE_TEXT_DIALYSIS",
+    "description": "Day-care dialysis flagged in discharge summary text, Family Floater, network — room rent waiver",
+    "policy": {"plan": "Starr Family Floater", "sum_insured": 500000, "age": 42, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Dialysis", "admission_date": "2027-02-10", "discharge_date": "2027-02-11", "room_rate_per_day": 12000, "stay_days": 1},
+    "network": true,
+    "discharge_text": "Patient admitted for day care dialysis session.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 12000},
+      {"description": "Doctor visit charges", "billed_amount": 4000},
+      {"description": "Consumables", "billed_amount": 2000}
+    ],
+    "expected_claim_type": "daycare",
+    "expected_decision": "approve",
+    "expected_payable_v1": 10000,
+    "expected_payable_v2": 18000
+  },
+  {
+    "case_id": "M7_03_NON_NETWORK_FAMILY",
+    "description": "Inpatient Family Floater, non-network (2027-01-20) — 15% non-network co-pay",
+    "policy": {"plan": "Starr Family Floater", "sum_insured": 500000, "age": 35, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Typhoid fever", "admission_date": "2027-01-20", "discharge_date": "2027-01-23", "room_rate_per_day": 5000, "stay_days": 3},
+    "network": false,
+    "discharge_text": "In-patient medical management.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 15000},
+      {"description": "Pharmacy", "billed_amount": 25000}
+    ],
+    "expected_claim_type": "inpatient",
+    "expected_decision": "partial",
+    "expected_payable_v1": 40000,
+    "expected_payable_v2": 34000
+  },
+  {
+    "case_id": "M7_04_NON_NETWORK_SMART_61_PLUS",
+    "description": "Inpatient Smart Health age 64, non-network (2027-03-01) — 10% age + 15% non-network = 25% co-pay",
+    "policy": {"plan": "Starr Smart Health", "sum_insured": 500000, "age": 64, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Pneumonia", "admission_date": "2027-03-01", "discharge_date": "2027-03-04", "room_rate_per_day": 5000, "stay_days": 3},
+    "network": false,
+    "discharge_text": "In-patient treatment for pneumonia.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 15000},
+      {"description": "Pharmacy", "billed_amount": 25000}
+    ],
+    "expected_claim_type": "inpatient",
+    "expected_decision": "partial",
+    "expected_payable_v1": 36000,
+    "expected_payable_v2": 30000
+  },
+  {
+    "case_id": "M7_05_SENIOR_NON_NETWORK_CAP_30",
+    "description": "Brief exact example: Senior plan, non-network (2027-01-15), Rs 50,000 after deductions -> 30% cap -> Rs 35,000",
+    "policy": {"plan": "Starr Senior Care", "sum_insured": 500000, "age": 68, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Pneumonia", "admission_date": "2027-01-15", "discharge_date": "2027-01-17", "room_rate_per_day": 5000, "stay_days": 1},
+    "network": false,
+    "discharge_text": "In-patient hospitalisation.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 5000},
+      {"description": "Pharmacy", "billed_amount": 45000},
+      {"description": "Toiletries", "billed_amount": 1000}
+    ],
+    "expected_claim_type": "inpatient",
+    "expected_decision": "partial",
+    "expected_payable_v1": 40000,
+    "expected_payable_v2": 35000
+  },
+  {
+    "case_id": "M7_06_BOTH_DAYCARE_AND_NON_NETWORK",
+    "description": "Combined M7: Day-care cataract surgery, Smart Health, non-network — room waived, 40k sub-limit, 15% co-pay -> 34k",
+    "policy": {"plan": "Starr Smart Health", "sum_insured": 500000, "age": 55, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Cataract", "admission_date": "2027-02-01", "discharge_date": "2027-02-01", "room_rate_per_day": 18000, "stay_days": 1},
+    "network": false,
+    "discharge_text": "Day-care phacoemulsification with IOL.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 18000},
+      {"description": "Surgeon fees", "billed_amount": 40000},
+      {"description": "Implants", "billed_amount": 25000},
+      {"description": "Admission kit", "billed_amount": 500}
+    ],
+    "expected_claim_type": "daycare",
+    "expected_decision": "partial",
+    "expected_payable_v1": 40000,
+    "expected_payable_v2": 34000
+  },
+  {
+    "case_id": "M7_07_PRE_2027_CUTOFF",
+    "description": "Cut-off guard: 2026-12-31 stays on v1.0 rules (room cap applies, 0% non-network co-pay)",
+    "policy": {"plan": "Starr Smart Health", "sum_insured": 500000, "age": 45, "first_policy_start_date": "2020-01-01"},
+    "fields": {"diagnosis": "Dialysis", "admission_date": "2026-12-31", "discharge_date": "2026-12-31", "room_rate_per_day": 10000, "stay_days": 1},
+    "network": false,
+    "discharge_text": "Day-care dialysis.",
+    "line_items": [
+      {"description": "Room rent", "billed_amount": 10000},
+      {"description": "Nursing charges", "billed_amount": 4000},
+      {"description": "Pharmacy", "billed_amount": 3000}
+    ],
+    "expected_claim_type": "daycare",
+    "expected_decision": "partial",
+    "expected_payable_v1": 10000,
+    "expected_payable_v2": 10000
+  }
+]
